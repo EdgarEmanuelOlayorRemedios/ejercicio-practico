@@ -30,7 +30,7 @@
     </properties>
 
     <modules>
-
+        <module>driver-service</module>
     </modules>
 
 </project>
