@@ -82,6 +82,10 @@ services:
       JWT_ISSUER: transport-auth
       JWT_JWK_SET_URI: http://auth-service:8083/.well-known/jwks.json
       DRIVER_SERVICE_URL: http://driver-service:8082
+      STORAGE_LOCATION: /app/uploads
+
+    volumes:
+      - order_uploads:/app/uploads
 
     ports:
       - "127.0.0.1:8081:8081"
@@ -102,6 +106,7 @@ services:
 
 volumes:
   postgres_data:
+  order_uploads:
 
 networks:
   transport-network:

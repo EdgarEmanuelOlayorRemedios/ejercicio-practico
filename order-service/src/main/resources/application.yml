@@ -21,6 +21,11 @@ spring:
     locations: classpath:db/migration
     validate-migration-naming: true
 
+  servlet:
+    multipart:
+      max-file-size: 10MB
+      max-request-size: 12MB
+
   security:
     oauth2:
       resourceserver:
@@ -36,6 +41,12 @@ clients:
 
 server:
   port: ${SERVER_PORT:8081}
+  tomcat:
+    max-swallow-size: 20MB
+
+app:
+  storage:
+    location: ${STORAGE_LOCATION:./uploads}
 
 management:
   endpoints:
