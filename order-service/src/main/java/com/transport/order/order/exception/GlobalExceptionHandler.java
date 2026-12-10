@@ -1,5 +1,10 @@
 package com.transport.order.order.exception;
 
+import com.transport.order.assignment.exception.AssignmentAlreadyExistsException;
+import com.transport.order.assignment.exception.AssignmentNotFoundException;
+import com.transport.order.assignment.exception.DriverInactiveException;
+import com.transport.order.assignment.exception.DriverNotFoundException;
+import com.transport.order.assignment.exception.OrderNotAssignableException;
 import com.transport.order.client.exception.DriverServiceInvalidResponseException;
 import com.transport.order.client.exception.DriverServiceTimeoutException;
 import com.transport.order.client.exception.DriverServiceUnavailableException;
@@ -121,6 +126,71 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
         return problem;
     }
 
+    @ExceptionHandler(OrderNotAssignableException.class)
+    public ProblemDetail handleOrderNotAssignable(
+            OrderNotAssignableException exception
+    ) {
+
+        return problem(
+                HttpStatus.CONFLICT,
+                exception.getMessage(),
+                "Orden no asignable",
+                "ORDER_NOT_ASSIGNABLE"
+        );
+    }
+
+    @ExceptionHandler(AssignmentAlreadyExistsException.class)
+    public ProblemDetail handleAssignmentAlreadyExists(
+            AssignmentAlreadyExistsException exception
+    ) {
+
+        return problem(
+                HttpStatus.CONFLICT,
+                exception.getMessage(),
+                "Orden ya asignada",
+                "ASSIGNMENT_ALREADY_EXISTS"
+        );
+    }
+
+    @ExceptionHandler(AssignmentNotFoundException.class)
+    public ProblemDetail handleAssignmentNotFound(
+            AssignmentNotFoundException exception
+    ) {
+
+        return problem(
+                HttpStatus.NOT_FOUND,
+                exception.getMessage(),
+                "Asignación no encontrada",
+                "ASSIGNMENT_NOT_FOUND"
+        );
+    }
+
+    @ExceptionHandler(DriverNotFoundException.class)
+    public ProblemDetail handleDriverNotFound(
+            DriverNotFoundException exception
+    ) {
+
+        return problem(
+                HttpStatus.NOT_FOUND,
+                exception.getMessage(),
+                "Conductor no encontrado",
+                "DRIVER_NOT_FOUND"
+        );
+    }
+
+    @ExceptionHandler(DriverInactiveException.class)
+    public ProblemDetail handleDriverInactive(
+            DriverInactiveException exception
+    ) {
+
+        return problem(
+                HttpStatus.CONFLICT,
+                exception.getMessage(),
+                "Conductor inactivo",
+                "DRIVER_INACTIVE"
+        );
+    }
+
     @Override
     protected ResponseEntity<Object> handleMethodArgumentNotValid(
             MethodArgumentNotValidException exception,
@@ -216,6 +286,21 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
 
         problem.setTitle("Error interno");
         problem.setProperty("code", "INTERNAL_ERROR");
+
+        return problem;
+    }
+
+    private ProblemDetail problem(
+            HttpStatus status,
+            String detail,
+            String title,
+            String code
+    ) {
+
+        ProblemDetail problem = ProblemDetail.forStatusAndDetail(status, detail);
+
+        problem.setTitle(title);
+        problem.setProperty("code", code);
 
         return problem;
     }

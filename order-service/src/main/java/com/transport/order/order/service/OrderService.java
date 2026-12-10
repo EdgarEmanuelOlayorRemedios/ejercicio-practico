@@ -1,5 +1,6 @@
 package com.transport.order.order.service;
 
+import com.transport.order.assignment.repository.AssignmentRepository;
 import com.transport.order.order.dto.CreateOrderRequest;
 import com.transport.order.order.dto.OrderFilter;
 import com.transport.order.order.dto.OrderResponse;
@@ -31,15 +32,18 @@ public class OrderService {
 
     private final OrderRepository orderRepository;
     private final OrderMapper orderMapper;
+    private final AssignmentRepository assignmentRepository;
     private final Clock clock;
 
     public OrderService(
             OrderRepository orderRepository,
             OrderMapper orderMapper,
+            AssignmentRepository assignmentRepository,
             Clock clock
     ) {
         this.orderRepository = orderRepository;
         this.orderMapper = orderMapper;
+        this.assignmentRepository = assignmentRepository;
         this.clock = clock;
     }
 
@@ -90,7 +94,7 @@ public class OrderService {
         Order order = orderRepository.findWithLockById(id)
                 .orElseThrow(() -> new OrderNotFoundException(id));
 
-        boolean hasAssignment = false;
+        boolean hasAssignment = assignmentRepository.existsByOrderId(id);
 
         order.changeStatus(
                 request.status(),

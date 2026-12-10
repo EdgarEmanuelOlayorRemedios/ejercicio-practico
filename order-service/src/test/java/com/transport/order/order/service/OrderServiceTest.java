@@ -1,5 +1,6 @@
 package com.transport.order.order.service;
 
+import com.transport.order.assignment.repository.AssignmentRepository;
 import com.transport.order.order.dto.CreateOrderRequest;
 import com.transport.order.order.dto.OrderFilter;
 import com.transport.order.order.dto.OrderResponse;
@@ -56,6 +57,9 @@ class OrderServiceTest {
     @Mock
     private OrderRepository orderRepository;
 
+    @Mock
+    private AssignmentRepository assignmentRepository;
+
     private OrderService orderService;
 
     @BeforeEach
@@ -63,6 +67,7 @@ class OrderServiceTest {
         orderService = new OrderService(
                 orderRepository,
                 Mappers.getMapper(OrderMapper.class),
+                assignmentRepository,
                 Clock.fixed(NOW, ZoneOffset.UTC)
         );
     }
@@ -160,6 +165,19 @@ class OrderServiceTest {
 
         assertEquals(OrderStatus.CREATED, order.getStatus());
         assertEquals(CREATED_AT, order.getUpdatedAt());
+    }
+
+    @Test
+    void shouldStartTransportWhenOrderHasAssignment() {
+
+        when(orderRepository.findWithLockById(id))
+                .thenReturn(Optional.of(createOrder()));
+        when(assignmentRepository.existsByOrderId(id)).thenReturn(true);
+
+        OrderResponse response = changeStatus(OrderStatus.IN_TRANSIT);
+
+        assertEquals(OrderStatus.IN_TRANSIT, response.status());
+        assertEquals(NOW, response.updatedAt());
     }
 
     @Test
