@@ -1,5 +1,6 @@
 package com.transport.order.assignment.service;
 
+import com.transport.order.assignment.dto.AssignmentDetailsResponse;
 import com.transport.order.assignment.dto.AssignmentResponse;
 import com.transport.order.assignment.dto.CreateAssignmentRequest;
 import com.transport.order.assignment.exception.AssignmentAlreadyExistsException;
@@ -8,7 +9,10 @@ import com.transport.order.assignment.exception.DriverInactiveException;
 import com.transport.order.assignment.exception.DriverNotFoundException;
 import com.transport.order.assignment.exception.OrderNotAssignableException;
 import com.transport.order.assignment.mapper.AssignmentMapper;
+import com.transport.order.assignment.model.Assignment;
 import com.transport.order.assignment.repository.AssignmentRepository;
+import com.transport.order.attachment.mapper.AttachmentMapper;
+import com.transport.order.attachment.repository.AttachmentRepository;
 import com.transport.order.client.DriverServiceClient;
 import com.transport.order.client.dto.DriverResponse;
 import com.transport.order.order.exception.OrderNotFoundException;
@@ -30,19 +34,25 @@ public class AssignmentService {
     private final AssignmentWriter assignmentWriter;
     private final DriverServiceClient driverServiceClient;
     private final AssignmentMapper assignmentMapper;
+    private final AttachmentRepository attachmentRepository;
+    private final AttachmentMapper attachmentMapper;
 
     public AssignmentService(
             OrderRepository orderRepository,
             AssignmentRepository assignmentRepository,
             AssignmentWriter assignmentWriter,
             DriverServiceClient driverServiceClient,
-            AssignmentMapper assignmentMapper
+            AssignmentMapper assignmentMapper,
+            AttachmentRepository attachmentRepository,
+            AttachmentMapper attachmentMapper
     ) {
         this.orderRepository = orderRepository;
         this.assignmentRepository = assignmentRepository;
         this.assignmentWriter = assignmentWriter;
         this.driverServiceClient = driverServiceClient;
         this.assignmentMapper = assignmentMapper;
+        this.attachmentRepository = attachmentRepository;
+        this.attachmentMapper = attachmentMapper;
     }
 
     public AssignmentResponse assign(UUID orderId, CreateAssignmentRequest request) {
@@ -73,13 +83,23 @@ public class AssignmentService {
         }
     }
 
-    public AssignmentResponse findByOrderId(UUID orderId) {
+    public AssignmentDetailsResponse findByOrderId(UUID orderId) {
 
         findOrder(orderId);
 
-        return assignmentRepository.findByOrderId(orderId)
-                .map(assignmentMapper::toResponse)
+        Assignment assignment = assignmentRepository.findByOrderId(orderId)
                 .orElseThrow(() -> new AssignmentNotFoundException(orderId));
+
+        return new AssignmentDetailsResponse(
+                assignment.getId(),
+                assignment.getOrderId(),
+                assignment.getDriverId(),
+                assignment.getAssignedAt(),
+                attachmentRepository.findByAssignmentIdOrderByCreatedAtAscIdAsc(assignment.getId())
+                        .stream()
+                        .map(attachmentMapper::toResponse)
+                        .toList()
+        );
     }
 
     private Order findOrder(UUID orderId) {

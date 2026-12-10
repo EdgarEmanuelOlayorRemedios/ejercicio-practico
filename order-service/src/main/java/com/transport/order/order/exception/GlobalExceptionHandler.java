@@ -7,6 +7,8 @@ import com.transport.order.assignment.exception.DriverNotFoundException;
 import com.transport.order.assignment.exception.OrderNotAssignableException;
 import com.transport.order.attachment.exception.FileTooLargeException;
 import com.transport.order.attachment.exception.InvalidFileException;
+import com.transport.order.attachment.exception.OrderCancelledException;
+import com.transport.order.attachment.exception.UnknownAssignmentException;
 import com.transport.order.attachment.exception.UnsupportedFileTypeException;
 import com.transport.order.client.exception.DriverServiceInvalidResponseException;
 import com.transport.order.client.exception.DriverServiceTimeoutException;
@@ -20,11 +22,14 @@ import org.springframework.http.HttpStatusCode;
 import org.springframework.http.ProblemDetail;
 import org.springframework.http.ResponseEntity;
 import org.springframework.http.converter.HttpMessageNotReadableException;
+import org.springframework.web.HttpMediaTypeNotSupportedException;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.context.request.WebRequest;
 import org.springframework.web.multipart.MaxUploadSizeExceededException;
+import org.springframework.web.multipart.MultipartException;
+import org.springframework.web.multipart.support.MissingServletRequestPartException;
 import org.springframework.web.servlet.mvc.method.annotation.ResponseEntityExceptionHandler;
 
 import java.util.List;
@@ -251,6 +256,85 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
 
         return handleExceptionInternal(
                 exception, problem, headers, HttpStatus.PAYLOAD_TOO_LARGE, request
+        );
+    }
+
+    @ExceptionHandler(UnknownAssignmentException.class)
+    public ProblemDetail handleUnknownAssignment(
+            UnknownAssignmentException exception
+    ) {
+
+        return problem(
+                HttpStatus.NOT_FOUND,
+                exception.getMessage(),
+                "Asignación no encontrada",
+                "ASSIGNMENT_NOT_FOUND"
+        );
+    }
+
+    @ExceptionHandler(OrderCancelledException.class)
+    public ProblemDetail handleOrderCancelled(
+            OrderCancelledException exception
+    ) {
+
+        return problem(
+                HttpStatus.CONFLICT,
+                exception.getMessage(),
+                "Orden cancelada",
+                "ORDER_CANCELLED"
+        );
+    }
+
+    @ExceptionHandler(MultipartException.class)
+    public ProblemDetail handleMultipart(
+            MultipartException exception
+    ) {
+
+        return problem(
+                HttpStatus.BAD_REQUEST,
+                "La petición multipart es inválida",
+                "Petición inválida",
+                "INVALID_MULTIPART"
+        );
+    }
+
+    @Override
+    protected ResponseEntity<Object> handleMissingServletRequestPart(
+            MissingServletRequestPartException exception,
+            HttpHeaders headers,
+            HttpStatusCode status,
+            WebRequest request
+    ) {
+
+        ProblemDetail problem = problem(
+                HttpStatus.BAD_REQUEST,
+                "La parte file es obligatoria",
+                "Archivo ausente",
+                "MISSING_FILE"
+        );
+
+        return handleExceptionInternal(
+                exception, problem, headers, status, request
+        );
+    }
+
+    @Override
+    protected ResponseEntity<Object> handleHttpMediaTypeNotSupported(
+            HttpMediaTypeNotSupportedException exception,
+            HttpHeaders headers,
+            HttpStatusCode status,
+            WebRequest request
+    ) {
+
+        ProblemDetail problem = problem(
+                HttpStatus.UNSUPPORTED_MEDIA_TYPE,
+                "El tipo de contenido de la petición no es admitido",
+                "Tipo no admitido",
+                "UNSUPPORTED_MEDIA_TYPE"
+        );
+
+        return handleExceptionInternal(
+                exception, problem, headers, status, request
         );
     }
 

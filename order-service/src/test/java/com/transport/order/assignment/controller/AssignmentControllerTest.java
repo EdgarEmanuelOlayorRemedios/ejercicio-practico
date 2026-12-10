@@ -1,5 +1,6 @@
 package com.transport.order.assignment.controller;
 
+import com.transport.order.assignment.dto.AssignmentDetailsResponse;
 import com.transport.order.assignment.dto.AssignmentResponse;
 import com.transport.order.assignment.dto.CreateAssignmentRequest;
 import com.transport.order.assignment.exception.AssignmentAlreadyExistsException;
@@ -28,6 +29,7 @@ import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
 
 import java.time.Instant;
+import java.util.List;
 import java.util.UUID;
 import java.util.stream.Stream;
 
@@ -114,11 +116,14 @@ class AssignmentControllerTest {
     @Test
     void shouldFindAssignment() throws Exception {
 
-        when(assignmentService.findByOrderId(ORDER_ID)).thenReturn(response());
+        when(assignmentService.findByOrderId(ORDER_ID)).thenReturn(new AssignmentDetailsResponse(
+                UUID.randomUUID(), ORDER_ID, DRIVER_ID, Instant.parse("2026-12-10T10:00:00Z"), List.of()
+        ));
 
         mockMvc.perform(get(URL, ORDER_ID).with(jwt()))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.orderId").value(ORDER_ID.toString()));
+                .andExpect(jsonPath("$.orderId").value(ORDER_ID.toString()))
+                .andExpect(jsonPath("$.attachments").isEmpty());
     }
 
     @Test
