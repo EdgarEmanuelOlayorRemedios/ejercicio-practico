@@ -1,9 +1,12 @@
 package com.transport.order.order.service;
 
 import com.transport.order.order.dto.CreateOrderRequest;
+import com.transport.order.order.dto.OrderFilter;
 import com.transport.order.order.dto.OrderResponse;
+import com.transport.order.order.dto.PageResponse;
 import com.transport.order.order.dto.UpdateOrderStatusRequest;
 import com.transport.order.order.exception.InvalidOrderTransitionException;
+import com.transport.order.order.exception.InvalidSearchCriteriaException;
 import com.transport.order.order.exception.OrderNotFoundException;
 import com.transport.order.order.mapper.OrderMapper;
 import com.transport.order.order.model.Order;
@@ -13,20 +16,30 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.EnumSource;
 import org.mapstruct.factory.Mappers;
+import org.mockito.ArgumentCaptor;
+import org.mockito.ArgumentMatchers;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.data.domain.PageImpl;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
+import org.springframework.data.jpa.domain.Specification;
 
 import java.time.Clock;
 import java.time.Instant;
 import java.time.ZoneOffset;
+import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 @ExtendWith(MockitoExtension.class)
@@ -147,6 +160,77 @@ class OrderServiceTest {
 
         assertEquals(OrderStatus.CREATED, order.getStatus());
         assertEquals(CREATED_AT, order.getUpdatedAt());
+    }
+
+    @Test
+    void shouldSearchWithStableSort() {
+
+        ArgumentCaptor<Pageable> pageable =
+                ArgumentCaptor.forClass(Pageable.class);
+
+        when(orderRepository.findAll(
+                ArgumentMatchers.<Specification<Order>>any(),
+                any(Pageable.class)
+        )).thenReturn(new PageImpl<>(List.of(createOrder())));
+
+        PageResponse<OrderResponse> response =
+                orderService.search(emptyFilter(), 0, 20, "createdAt,desc");
+
+        verify(orderRepository).findAll(
+                ArgumentMatchers.<Specification<Order>>any(),
+                pageable.capture()
+        );
+        assertEquals(1, response.content().size());
+        assertEquals(0, pageable.getValue().getPageNumber());
+        assertEquals(20, pageable.getValue().getPageSize());
+        assertEquals(
+                Sort.by(Sort.Order.desc("createdAt"), Sort.Order.asc("id")),
+                pageable.getValue().getSort()
+        );
+    }
+
+    @ParameterizedTest
+    @CsvSource(
+            delimiter = ';',
+            value = {
+                    "-1; 20; createdAt,desc",
+                    "2147483647; 100; createdAt,desc",
+                    "0; 0; createdAt,desc",
+                    "0; 101; createdAt,desc",
+                    "0; 20; id,asc",
+                    "0; 20; createdAt,sideways",
+                    "0; 20; createdAt,desc,origin"
+            }
+    )
+    void shouldRejectInvalidPagination(int page, int size, String sort) {
+
+        assertThrows(
+                InvalidSearchCriteriaException.class,
+                () -> orderService.search(emptyFilter(), page, size, sort)
+        );
+
+        verifyNoInteractions(orderRepository);
+    }
+
+    @ParameterizedTest
+    @CsvSource({
+            "2026-12-10T10:00:00Z, 2026-12-10T10:00:00Z",
+            "2026-12-11T10:00:00Z, 2026-12-10T10:00:00Z"
+    })
+    void shouldRejectInvalidDateRange(Instant from, Instant to) {
+
+        OrderFilter filter = new OrderFilter(null, null, null, from, to);
+
+        assertThrows(
+                InvalidSearchCriteriaException.class,
+                () -> orderService.search(filter, 0, 20, "createdAt")
+        );
+
+        verifyNoInteractions(orderRepository);
+    }
+
+    private OrderFilter emptyFilter() {
+        return new OrderFilter(null, null, null, null, null);
     }
 
     private OrderResponse changeStatus(OrderStatus target) {
