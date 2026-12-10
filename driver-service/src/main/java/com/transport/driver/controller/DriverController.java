@@ -7,11 +7,17 @@ import jakarta.validation.Valid;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.tags.Tag;
 
 import java.net.URI;
 import java.util.List;
 import java.util.UUID;
 
+@Tag(
+        name = "Conductores",
+        description = "Operaciones para la gestión de conductores"
+)
 @RestController
 @RequestMapping("/api/v1/drivers")
 public class DriverController {
@@ -22,6 +28,10 @@ public class DriverController {
         this.driverService = driverService;
     }
 
+    @Operation(
+            summary = "Registrar conductor",
+            description = "Registra un conductor con un número de licencia único"
+    )
     @PostMapping
     public ResponseEntity<DriverResponse> create(
             @Valid @RequestBody CreateDriverRequest request
@@ -38,12 +48,20 @@ public class DriverController {
         return ResponseEntity.created(location).body(response);
     }
 
+    @Operation(
+            summary = "Consultar conductores activos",
+            description = "Devuelve únicamente los conductores activos"
+    )
     @GetMapping
     public ResponseEntity<List<DriverResponse>> findAllActive() {
 
         return ResponseEntity.ok(driverService.findAllActive());
     }
 
+    @Operation(
+            summary = "Consultar conductor por ID",
+            description = "Devuelve un conductor activo o inactivo por su UUID"
+    )
     @GetMapping("/{id}")
     public ResponseEntity<DriverResponse> findById(
             @PathVariable UUID id

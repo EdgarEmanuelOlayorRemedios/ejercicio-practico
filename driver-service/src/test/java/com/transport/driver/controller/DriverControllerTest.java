@@ -45,7 +45,34 @@ public class DriverControllerTest {
                 .andExpect(status().isUnauthorized())
                 .andExpect(header().string(
                         "WWW-Authenticate", "Bearer"
-                ));
+                ))
+                .andExpect(content().contentTypeCompatibleWith(
+                        MediaType.APPLICATION_PROBLEM_JSON
+                ))
+                .andExpect(jsonPath("$.status").value(401))
+                .andExpect(jsonPath("$.code")
+                        .value("AUTHENTICATION_ERROR"));
+
+        verifyNoInteractions(driverService);
+    }
+    @Test
+    void shouldRejectInvalidToken() throws Exception {
+
+        when(jwtDecoder.decode("invalid-token"))
+                .thenThrow(
+                        new org.springframework.security.oauth2.jwt.BadJwtException(
+                                "Invalid token"
+                        )
+                );
+
+        mockMvc.perform(get(BASE_URL)
+                        .header(
+                                "Authorization",
+                                "Bearer invalid-token"
+                        ))
+                .andExpect(status().isUnauthorized())
+                .andExpect(jsonPath("$.code")
+                        .value("AUTHENTICATION_ERROR"));
 
         verifyNoInteractions(driverService);
     }
