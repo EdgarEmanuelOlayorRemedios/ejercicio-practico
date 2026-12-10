@@ -1,0 +1,222 @@
+@auth = http://localhost:8083
+@driver = http://localhost:8082
+@order = http://localhost:8081
+
+### Iniciar sesión
+POST {{auth}}/api/v1/auth/login
+Content-Type: application/json
+
+{
+  "username": "demo",
+  "password": "demo-local-only"
+}
+
+> {%
+    client.test("Responde 200", () => client.assert(response.status === 200));
+    client.global.set("token", response.body.accessToken);
+%}
+
+### Rechazar petición sin token
+GET {{order}}/api/v1/orders
+
+> {%
+    client.test("Responde 401", () => client.assert(response.status === 401));
+%}
+
+### Crear conductor activo
+POST {{driver}}/api/v1/drivers
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "name": "Juan Pérez",
+  "licenseNumber": "LIC-{{$timestamp}}-A",
+  "active": true
+}
+
+> {%
+    client.test("Responde 201", () => client.assert(response.status === 201));
+    client.global.set("driverId", response.body.id);
+%}
+
+### Crear conductor inactivo
+POST {{driver}}/api/v1/drivers
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "name": "Ana López",
+  "licenseNumber": "LIC-{{$timestamp}}-I",
+  "active": false
+}
+
+> {%
+    client.test("Responde 201", () => client.assert(response.status === 201));
+    client.global.set("inactiveDriverId", response.body.id);
+%}
+
+### Listar conductores activos
+GET {{driver}}/api/v1/drivers
+Authorization: Bearer {{token}}
+
+> {%
+    client.test("Responde 200", () => client.assert(response.status === 200));
+%}
+
+### Crear orden
+POST {{order}}/api/v1/orders
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "origin": "Ciudad de México",
+  "destination": "Puebla"
+}
+
+> {%
+    client.test("Responde 201", () => client.assert(response.status === 201));
+    client.global.set("orderId", response.body.id);
+%}
+
+### Rechazar transición inválida
+PATCH {{order}}/api/v1/orders/{{orderId}}/status
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "status": "DELIVERED"
+}
+
+> {%
+    client.test("Responde 409", () => client.assert(response.status === 409));
+%}
+
+### Rechazar conductor inactivo
+POST {{order}}/api/v1/orders/{{orderId}}/assignment
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "driverId": "{{inactiveDriverId}}"
+}
+
+> {%
+    client.test("Responde 409", () => client.assert(response.status === 409));
+%}
+
+### Asignar conductor
+POST {{order}}/api/v1/orders/{{orderId}}/assignment
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "driverId": "{{driverId}}"
+}
+
+> {%
+    client.test("Responde 201", () => client.assert(response.status === 201));
+    client.global.set("assignmentId", response.body.id);
+%}
+
+### Adjuntar PDF
+POST {{order}}/api/v1/assignments/{{assignmentId}}/attachments
+Authorization: Bearer {{token}}
+Content-Type: multipart/form-data; boundary=file-boundary
+
+--file-boundary
+Content-Disposition: form-data; name="file"; filename="document.pdf"
+
+< ./files/document.pdf
+--file-boundary--
+
+> {%
+    client.test("Responde 201", () => client.assert(response.status === 201));
+%}
+
+### Adjuntar imagen
+POST {{order}}/api/v1/assignments/{{assignmentId}}/attachments
+Authorization: Bearer {{token}}
+Content-Type: multipart/form-data; boundary=file-boundary
+
+--file-boundary
+Content-Disposition: form-data; name="file"; filename="image.png"
+
+< ./files/image.png
+--file-boundary--
+
+> {%
+    client.test("Responde 201", () => client.assert(response.status === 201));
+%}
+
+### Rechazar formato no admitido
+POST {{order}}/api/v1/assignments/{{assignmentId}}/attachments
+Authorization: Bearer {{token}}
+Content-Type: multipart/form-data; boundary=file-boundary
+
+--file-boundary
+Content-Disposition: form-data; name="file"; filename="unsupported.txt"
+
+< ./files/unsupported.txt
+--file-boundary--
+
+> {%
+    client.test("Responde 415", () => client.assert(response.status === 415));
+%}
+
+### Consultar asignación
+GET {{order}}/api/v1/orders/{{orderId}}/assignment
+Authorization: Bearer {{token}}
+
+> {%
+    client.test("Responde 200", () => client.assert(response.status === 200));
+%}
+
+### Consultar adjuntos
+GET {{order}}/api/v1/assignments/{{assignmentId}}/attachments
+Authorization: Bearer {{token}}
+
+> {%
+    client.test("Responde 200", () => client.assert(response.status === 200));
+%}
+
+### Iniciar transporte
+PATCH {{order}}/api/v1/orders/{{orderId}}/status
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "status": "IN_TRANSIT"
+}
+
+> {%
+    client.test("Responde 200", () => client.assert(response.status === 200));
+%}
+
+### Confirmar entrega
+PATCH {{order}}/api/v1/orders/{{orderId}}/status
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "status": "DELIVERED"
+}
+
+> {%
+    client.test("Responde 200", () => client.assert(response.status === 200));
+%}
+
+### Consultar orden
+GET {{order}}/api/v1/orders/{{orderId}}
+Authorization: Bearer {{token}}
+
+> {%
+    client.test("Responde 200", () => client.assert(response.status === 200));
+%}
+
+### Filtrar órdenes
+GET {{order}}/api/v1/orders?status=DELIVERED&destination=puebla&page=0&size=20
+Authorization: Bearer {{token}}
+
+> {%
+    client.test("Responde 200", () => client.assert(response.status === 200));
+%}
