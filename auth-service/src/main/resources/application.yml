@@ -25,6 +25,10 @@ server:
   port: ${SERVER_PORT:8083}
 
 app:
+  jwt:
+    issuer: ${JWT_ISSUER:transport-auth}
+    audience: ${JWT_AUDIENCE:transport-api}
+    expiration: ${JWT_EXPIRATION:15m}
   demo:
     username: ${AUTH_DEMO_USERNAME:demo}
     password: ${AUTH_DEMO_PASSWORD:demo-local-only}
