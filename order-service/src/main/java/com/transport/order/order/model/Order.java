@@ -102,6 +102,10 @@ public class Order {
         return status == OrderStatus.CREATED;
     }
 
+    public boolean acceptsAttachments() {
+        return status != OrderStatus.CANCELLED;
+    }
+
     public UUID getId() {
         return id;
     }

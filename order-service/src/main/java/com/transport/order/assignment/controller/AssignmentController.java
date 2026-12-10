@@ -1,5 +1,6 @@
 package com.transport.order.assignment.controller;
 
+import com.transport.order.assignment.dto.AssignmentDetailsResponse;
 import com.transport.order.assignment.dto.AssignmentResponse;
 import com.transport.order.assignment.dto.CreateAssignmentRequest;
 import com.transport.order.assignment.service.AssignmentService;
@@ -129,7 +130,7 @@ public class AssignmentController {
 
     @Operation(
             summary = "Consultar asignación",
-            description = "Devuelve la asignación de una orden"
+            description = "Devuelve la asignación de una orden y los metadatos de sus adjuntos"
     )
     @ApiResponse(responseCode = "200", description = "Asignación encontrada")
     @ApiResponse(
@@ -149,7 +150,7 @@ public class AssignmentController {
             )
     )
     @GetMapping
-    public ResponseEntity<AssignmentResponse> findByOrderId(
+    public ResponseEntity<AssignmentDetailsResponse> findByOrderId(
             @PathVariable UUID id
     ) {
 

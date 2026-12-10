@@ -1,5 +1,6 @@
 package com.transport.order.assignment.service;
 
+import com.transport.order.assignment.dto.AssignmentDetailsResponse;
 import com.transport.order.assignment.dto.AssignmentResponse;
 import com.transport.order.assignment.dto.CreateAssignmentRequest;
 import com.transport.order.assignment.exception.AssignmentAlreadyExistsException;
@@ -10,6 +11,10 @@ import com.transport.order.assignment.exception.OrderNotAssignableException;
 import com.transport.order.assignment.mapper.AssignmentMapper;
 import com.transport.order.assignment.model.Assignment;
 import com.transport.order.assignment.repository.AssignmentRepository;
+import com.transport.order.attachment.mapper.AttachmentMapper;
+import com.transport.order.attachment.model.Attachment;
+import com.transport.order.attachment.model.AttachmentType;
+import com.transport.order.attachment.repository.AttachmentRepository;
 import com.transport.order.client.DriverServiceClient;
 import com.transport.order.client.dto.DriverResponse;
 import com.transport.order.client.exception.DriverServiceUnavailableException;
@@ -28,12 +33,14 @@ import org.springframework.dao.DataIntegrityViolationException;
 
 import java.sql.SQLException;
 import java.time.Instant;
+import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
@@ -57,6 +64,9 @@ class AssignmentServiceTest {
     @Mock
     private DriverServiceClient driverServiceClient;
 
+    @Mock
+    private AttachmentRepository attachmentRepository;
+
     private AssignmentService assignmentService;
 
     @BeforeEach
@@ -66,7 +76,9 @@ class AssignmentServiceTest {
                 assignmentRepository,
                 assignmentWriter,
                 driverServiceClient,
-                Mappers.getMapper(AssignmentMapper.class)
+                Mappers.getMapper(AssignmentMapper.class),
+                attachmentRepository,
+                Mappers.getMapper(AttachmentMapper.class)
         );
     }
 
@@ -171,9 +183,16 @@ class AssignmentServiceTest {
         when(assignmentRepository.findByOrderId(orderId))
                 .thenReturn(Optional.of(Assignment.create(orderId, driverId, NOW)));
 
-        AssignmentResponse response = assignmentService.findByOrderId(orderId);
+        when(attachmentRepository.findByAssignmentIdOrderByCreatedAtAscIdAsc(any()))
+                .thenReturn(List.of(Attachment.create(
+                        UUID.randomUUID(), AttachmentType.DOCUMENT, "guia.pdf",
+                        "key.pdf", "application/pdf", 8, NOW
+                )));
+
+        AssignmentDetailsResponse response = assignmentService.findByOrderId(orderId);
 
         assertEquals(driverId, response.driverId());
+        assertEquals("guia.pdf", response.attachments().getFirst().originalName());
     }
 
     @Test
