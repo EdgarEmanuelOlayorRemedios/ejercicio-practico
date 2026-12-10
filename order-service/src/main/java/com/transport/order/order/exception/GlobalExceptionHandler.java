@@ -1,5 +1,8 @@
 package com.transport.order.order.exception;
 
+import com.transport.order.client.exception.DriverServiceInvalidResponseException;
+import com.transport.order.client.exception.DriverServiceTimeoutException;
+import com.transport.order.client.exception.DriverServiceUnavailableException;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.TypeMismatchException;
@@ -66,6 +69,54 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
 
         problem.setTitle("Criterios de búsqueda inválidos");
         problem.setProperty("code", "INVALID_SEARCH_CRITERIA");
+
+        return problem;
+    }
+
+    @ExceptionHandler(DriverServiceUnavailableException.class)
+    public ProblemDetail handleDriverServiceUnavailable(
+            DriverServiceUnavailableException exception
+    ) {
+
+        ProblemDetail problem = ProblemDetail.forStatusAndDetail(
+                HttpStatus.SERVICE_UNAVAILABLE,
+                exception.getMessage()
+        );
+
+        problem.setTitle("Servicio de conductores no disponible");
+        problem.setProperty("code", "DRIVER_SERVICE_UNAVAILABLE");
+
+        return problem;
+    }
+
+    @ExceptionHandler(DriverServiceTimeoutException.class)
+    public ProblemDetail handleDriverServiceTimeout(
+            DriverServiceTimeoutException exception
+    ) {
+
+        ProblemDetail problem = ProblemDetail.forStatusAndDetail(
+                HttpStatus.GATEWAY_TIMEOUT,
+                exception.getMessage()
+        );
+
+        problem.setTitle("Tiempo de espera agotado");
+        problem.setProperty("code", "DRIVER_SERVICE_TIMEOUT");
+
+        return problem;
+    }
+
+    @ExceptionHandler(DriverServiceInvalidResponseException.class)
+    public ProblemDetail handleDriverServiceInvalidResponse(
+            DriverServiceInvalidResponseException exception
+    ) {
+
+        ProblemDetail problem = ProblemDetail.forStatusAndDetail(
+                HttpStatus.BAD_GATEWAY,
+                exception.getMessage()
+        );
+
+        problem.setTitle("Respuesta inválida de servicio remoto");
+        problem.setProperty("code", "DRIVER_SERVICE_INVALID_RESPONSE");
 
         return problem;
     }

@@ -30,6 +30,10 @@ spring:
           audiences:
             - transport-api
 
+clients:
+  driver:
+    url: ${DRIVER_SERVICE_URL:http://localhost:8082}
+
 server:
   port: ${SERVER_PORT:8081}
 
