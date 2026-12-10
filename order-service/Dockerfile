@@ -23,7 +23,9 @@ RUN apt-get update \
     && useradd --uid 10001 \
        --gid appgroup \
        --no-create-home \
-       --shell /usr/sbin/nologin appuser
+       --shell /usr/sbin/nologin appuser \
+    && mkdir -p /app/uploads \
+    && chown appuser:appgroup /app/uploads
 
 COPY --from=builder --chown=appuser:appgroup \
     /build/order-service/target/order-service-*.jar \

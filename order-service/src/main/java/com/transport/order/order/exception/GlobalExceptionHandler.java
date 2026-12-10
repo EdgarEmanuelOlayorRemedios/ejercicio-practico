@@ -5,6 +5,9 @@ import com.transport.order.assignment.exception.AssignmentNotFoundException;
 import com.transport.order.assignment.exception.DriverInactiveException;
 import com.transport.order.assignment.exception.DriverNotFoundException;
 import com.transport.order.assignment.exception.OrderNotAssignableException;
+import com.transport.order.attachment.exception.FileTooLargeException;
+import com.transport.order.attachment.exception.InvalidFileException;
+import com.transport.order.attachment.exception.UnsupportedFileTypeException;
 import com.transport.order.client.exception.DriverServiceInvalidResponseException;
 import com.transport.order.client.exception.DriverServiceTimeoutException;
 import com.transport.order.client.exception.DriverServiceUnavailableException;
@@ -21,6 +24,7 @@ import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.context.request.WebRequest;
+import org.springframework.web.multipart.MaxUploadSizeExceededException;
 import org.springframework.web.servlet.mvc.method.annotation.ResponseEntityExceptionHandler;
 
 import java.util.List;
@@ -188,6 +192,65 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
                 exception.getMessage(),
                 "Conductor inactivo",
                 "DRIVER_INACTIVE"
+        );
+    }
+
+    @ExceptionHandler(InvalidFileException.class)
+    public ProblemDetail handleInvalidFile(
+            InvalidFileException exception
+    ) {
+
+        return problem(
+                HttpStatus.BAD_REQUEST,
+                exception.getMessage(),
+                "Archivo inválido",
+                "INVALID_FILE"
+        );
+    }
+
+    @ExceptionHandler(UnsupportedFileTypeException.class)
+    public ProblemDetail handleUnsupportedFileType(
+            UnsupportedFileTypeException exception
+    ) {
+
+        return problem(
+                HttpStatus.UNSUPPORTED_MEDIA_TYPE,
+                exception.getMessage(),
+                "Formato no admitido",
+                "UNSUPPORTED_FILE_TYPE"
+        );
+    }
+
+    @ExceptionHandler(FileTooLargeException.class)
+    public ProblemDetail handleFileTooLarge(
+            FileTooLargeException exception
+    ) {
+
+        return problem(
+                HttpStatus.PAYLOAD_TOO_LARGE,
+                exception.getMessage(),
+                "Archivo demasiado grande",
+                "FILE_TOO_LARGE"
+        );
+    }
+
+    @Override
+    protected ResponseEntity<Object> handleMaxUploadSizeExceededException(
+            MaxUploadSizeExceededException exception,
+            HttpHeaders headers,
+            HttpStatusCode status,
+            WebRequest request
+    ) {
+
+        ProblemDetail problem = problem(
+                HttpStatus.PAYLOAD_TOO_LARGE,
+                "La petición supera el tamaño máximo permitido",
+                "Archivo demasiado grande",
+                "FILE_TOO_LARGE"
+        );
+
+        return handleExceptionInternal(
+                exception, problem, headers, HttpStatus.PAYLOAD_TOO_LARGE, request
         );
     }
 
