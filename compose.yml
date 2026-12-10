@@ -23,12 +23,45 @@ services:
 
 
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      test: [ "CMD-SHELL", "pg_isready -h 127.0.0.1 -U $${POSTGRES_USER} -d $${POSTGRES_DB}" ]
       interval: 5s
       timeout: 5s
       retries: 10
       start_period: 15s
 
+
+    networks:
+      - transport-network
+
+  driver-service:
+    build:
+      context: .
+      dockerfile: driver-service/Dockerfile
+
+    image: transport/driver-service:0.0.1-SNAPSHOT
+
+    environment:
+      SERVER_PORT: 8082
+      DB_URL: jdbc:postgresql://postgres:5432/driver_db
+      DB_USERNAME: driver_user
+      DB_PASSWORD: ${DRIVER_DB_PASSWORD:-driver_dev}
+
+      JWT_ISSUER: transport-auth
+      JWT_JWK_SET_URI: http://auth-service:8083/.well-known/jwks.json
+
+    ports:
+      - "127.0.0.1:8082:8082"
+
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+    healthcheck:
+      test: [ "CMD", "curl", "--fail", "--silent", "http://localhost:8082/actuator/health" ]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 30s
 
     networks:
       - transport-network
