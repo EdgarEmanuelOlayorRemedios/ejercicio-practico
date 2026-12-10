@@ -66,6 +66,39 @@ services:
     networks:
       - transport-network
 
+  order-service:
+    build:
+      context: .
+      dockerfile: order-service/Dockerfile
+
+    image: transport/order-service:0.0.1-SNAPSHOT
+
+    environment:
+      SERVER_PORT: 8081
+      DB_URL: jdbc:postgresql://postgres:5432/order_db
+      DB_USERNAME: order_user
+      DB_PASSWORD: ${ORDER_DB_PASSWORD:-order_dev}
+
+      JWT_ISSUER: transport-auth
+      JWT_JWK_SET_URI: http://auth-service:8083/.well-known/jwks.json
+
+    ports:
+      - "127.0.0.1:8081:8081"
+
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+    healthcheck:
+      test: [ "CMD", "curl", "--fail", "--silent", "http://localhost:8081/actuator/health" ]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 30s
+
+    networks:
+      - transport-network
+
 volumes:
   postgres_data:
 
