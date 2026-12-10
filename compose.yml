@@ -104,6 +104,40 @@ services:
     networks:
       - transport-network
 
+  auth-service:
+    build:
+      context: .
+      dockerfile: auth-service/Dockerfile
+
+    image: transport/auth-service:0.0.1-SNAPSHOT
+
+    environment:
+      SERVER_PORT: 8083
+      DB_URL: jdbc:postgresql://postgres:5432/auth_db
+      DB_USERNAME: auth_user
+      DB_PASSWORD: ${AUTH_DB_PASSWORD:-auth_dev}
+
+      AUTH_DEMO_USERNAME: ${AUTH_DEMO_USERNAME:-demo}
+      AUTH_DEMO_PASSWORD: ${AUTH_DEMO_PASSWORD:-demo-local-only}
+      JWT_ISSUER: transport-auth
+
+    ports:
+      - "127.0.0.1:8083:8083"
+
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+    healthcheck:
+      test: [ "CMD", "curl", "--fail", "--silent", "http://localhost:8083/actuator/health/readiness" ]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 30s
+
+    networks:
+      - transport-network
+
 volumes:
   postgres_data:
   order_uploads:
