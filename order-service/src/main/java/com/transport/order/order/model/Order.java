@@ -98,6 +98,10 @@ public class Order {
         this.updatedAt = now;
     }
 
+    public boolean isAssignable() {
+        return status == OrderStatus.CREATED;
+    }
+
     public UUID getId() {
         return id;
     }
