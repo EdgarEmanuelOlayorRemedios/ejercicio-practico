@@ -81,6 +81,7 @@ services:
 
       JWT_ISSUER: transport-auth
       JWT_JWK_SET_URI: http://auth-service:8083/.well-known/jwks.json
+      DRIVER_SERVICE_URL: http://driver-service:8082
 
     ports:
       - "127.0.0.1:8081:8081"
